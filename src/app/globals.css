@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --c-cream: 250 247 240; --c-cream-100: 244 239 228; --c-cream-200: 235 228 211;
+    --c-ink: 43 47 44; --c-ink-soft: 93 99 94; --c-ink-mute: 139 145 140;
+    --c-sage-50: 241 245 238; --c-sage-100: 225 234 219; --c-sage-200: 198 214 188; --c-sage-300: 165 188 151;
+    --c-sage-400: 134 162 117; --c-sage-500: 107 138 90; --c-sage-600: 84 112 70;
+    --c-clay-100: 246 231 220; --c-clay-500: 196 128 90; --c-sand-100: 246 239 216; --c-sand-500: 184 150 62;
+    --c-surface: 255 255 255;
+  }
+  .dark {
+    color-scheme: dark;
+    --c-cream: 28 31 27; --c-cream-100: 22 24 21; --c-cream-200: 51 57 49;
+    --c-ink: 242 239 233; --c-ink-soft: 168 165 158; --c-ink-mute: 158 156 149;
+    --c-sage-50: 42 49 40; --c-sage-100: 49 59 47; --c-sage-200: 72 90 68; --c-sage-300: 100 128 94;
+    --c-sage-400: 117 150 112; --c-sage-500: 100 133 95; --c-sage-600: 176 204 166;
+    --c-clay-100: 59 47 41; --c-clay-500: 217 148 111; --c-sand-100: 58 54 38; --c-sand-500: 212 178 90;
+    --c-surface: 35 39 34;
+  }
+  body {
+    @apply bg-cream font-sans text-ink antialiased;
+  }
+  ::selection {
+    @apply bg-sage-200;
+  }
+}
+
+@layer utilities {
+  .dark .bg-white { background-color: rgb(var(--c-surface)); }
+  .dark .bg-white\/60 { background-color: rgb(var(--c-surface) / 0.6); }
+  .dark .bg-white\/70 { background-color: rgb(var(--c-surface) / 0.7); }
+  .dark .bg-white\/80 { background-color: rgb(var(--c-surface) / 0.8); }
+  .dark .hover\:bg-white\/60:hover { background-color: rgb(var(--c-surface) / 0.6); }
+  .dark .ring-offset-white { --tw-ring-offset-color: rgb(var(--c-surface)); }
+  .dark .hover\:bg-sage-600:hover { background-color: rgb(88 118 84); }
+  .dark .border-ink\/5, .dark .border-ink\/10 { border-color: #333931; }
+  .dark .divide-ink\/5 > :not([hidden]) ~ :not([hidden]) { border-color: #333931; }
+  .dark .shadow-card { box-shadow: 0 1px 2px rgba(0,0,0,.25), 0 8px 24px -12px rgba(0,0,0,.45); }
+}
