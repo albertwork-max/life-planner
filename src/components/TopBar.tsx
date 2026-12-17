@@ -46,7 +46,8 @@ export default function TopBar({ view, onGoto }: { view: string; onGoto: (v: "no
   const notes = query
     ? p.core.noteColumns.flatMap((c) => c.notes.filter((n) => fold(n.text).includes(query)).map((n) => ({ id: n.id, where: c.title, text: n.text }))).slice(0, 6)
     : [];
-  const dayNoteHit = query && fold(p.core.dayNote).includes(query);
+  const dayNoteText = query ? Object.values(p.core.dayNotes).find((n) => fold(n).includes(query)) : undefined;
+  const dayNoteHit = !!dayNoteText;
   const empty = query && events.length === 0 && notes.length === 0 && !dayNoteHit;
   const close = () => {
     setOpen(false);
@@ -57,7 +58,7 @@ export default function TopBar({ view, onGoto }: { view: string; onGoto: (v: "no
 
   return (
     <div className="sticky top-0 z-20 -mx-4 border-b border-ink/5 bg-cream/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
         <div className="flex items-center gap-2 lg:w-96">
         <div ref={box} className="relative min-w-0 flex-1">
           <input
@@ -111,7 +112,7 @@ export default function TopBar({ view, onGoto }: { view: string; onGoto: (v: "no
                   className={row}
                 >
                   <span className="text-sm">Notatnik dnia</span>
-                  <span className="line-clamp-1 text-xs text-ink-mute">{p.core.dayNote}</span>
+                  <span className="line-clamp-1 text-xs text-ink-mute">{dayNoteText}</span>
                 </button>
               )}
               {notes.map((n) => (

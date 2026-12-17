@@ -9,7 +9,7 @@ const pct = (v: number, goal: number) => (goal > 0 ? Math.min(100, Math.round((v
 
 export const activityPercent = (a: { steps: number; stepsGoal: number }) => pct(a.steps, a.stepsGoal);
 
-export default function ActivityTile() {
+export default function ActivityTile({ title, isToday = true }: { title: string; isToday?: boolean }) {
   const { core, setActivity } = usePlanner();
   const a = core.activity;
   const [editing, setEditing] = useState(false);
@@ -17,7 +17,7 @@ export default function ActivityTile() {
   const fmt = (n: number) => n.toLocaleString("pl-PL");
 
   return (
-    <Tile title="Aktywność" icon="♡" percent={activityPercent(a)}>
+    <Tile title={title} icon="♡" percent={activityPercent(a)}>
       {editing ? (
         <div className="grid grid-cols-2 gap-2">
           {([
@@ -46,13 +46,16 @@ export default function ActivityTile() {
             <span className="text-sm text-ink-mute"> / {fmt(a.stepsGoal)} kroków</span>
           </p>
           <p className="text-sm text-ink-soft">
+            Cel kroków: <span className="font-medium text-ink">{pct(a.steps, a.stepsGoal)}%</span>
+          </p>
+          <p className="text-sm text-ink-soft">
             Spalone: <span className="font-medium text-ink">{fmt(a.kcal)}</span> / {fmt(a.kcalGoal)} kcal
             <span className="ml-1 text-ink-mute">({pct(a.kcal, a.kcalGoal)}%)</span>
           </p>
         </div>
       )}
       <div className="mt-4 flex items-center justify-between gap-2">
-        <span className="rounded-full bg-cream-100 px-2.5 py-0.5 text-xs text-ink-mute">Garmin · dane testowe</span>
+        <span className="rounded-full bg-cream-100 px-2.5 py-0.5 text-xs text-ink-mute">Garmin · dane testowe{isToday ? "" : " · z dziś"}</span>
         <button onClick={() => setEditing((e) => !e)} className="text-sm text-sage-600 transition hover:text-sage-500">
           {editing ? "Gotowe" : "Edytuj dane"}
         </button>

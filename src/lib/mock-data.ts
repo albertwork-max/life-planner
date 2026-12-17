@@ -9,10 +9,18 @@ export const DEFAULT_CATEGORIES: import("./types").Category[] = [
   { id: "Administracja", name: "Administracja", color: "#8a928c" },
   { id: "Własne", name: "Własne", color: "#cf7f5c" },
 ];
-export const DEFAULT_PREFS: import("./types").Prefs = { defaultDuration: 60, theme: "system" };
+export const DEFAULT_QUOTE = "Małe, regularne kroki budują trwałe nawyki — zaczynając od moich własnych.";
+export const DEFAULT_PREFS: import("./types").Prefs = {
+  defaultDuration: 60,
+  theme: "system",
+  tileTitles: ["Praca i dietetyka", "Nawyki i dla siebie", "Aktywność"],
+  focusMinutes: 25,
+  breakMinutes: 5,
+  quote: DEFAULT_QUOTE,
+  subtitles: {},
+};
 
-export const dailyIntention =
-  "Małe, regularne kroki budują trwałe nawyki — zaczynając od moich własnych.";
+export const dailyIntention = DEFAULT_QUOTE;
 
 export const initialTasks: Task[] = [
   { id: "t1", time: "08:30", title: "Przegląd dzienników żywieniowych podopiecznych", tag: "Administracja", done: true },
@@ -78,10 +86,10 @@ export const sleepData = {
 export const initialKcal = 1840;
 export const kcalGoal = 2300;
 export const initialWorkouts: import("./types").Workout[] = [
-  { id: "w1", day: "Pon", title: "Trening siłowy – góra ciała", minutes: 45, done: true },
-  { id: "w2", day: "Śr", title: "Szybki marsz + mobilizacja", minutes: 35, done: true },
-  { id: "w3", day: "Pt", title: "Trening siłowy – dół ciała", minutes: 50, done: false },
-  { id: "w4", day: "Nd", title: "Joga regeneracyjna", minutes: 30, done: false },
+  { id: "w1", day: "Pon", time: "07:30", title: "Trening siłowy – góra ciała", minutes: 45, done: true },
+  { id: "w2", day: "Śr", time: "18:00", title: "Szybki marsz + mobilizacja", minutes: 35, done: true },
+  { id: "w3", day: "Pt", time: "07:30", title: "Trening siłowy – dół ciała", minutes: 50, done: false },
+  { id: "w4", day: "Ndz", time: "10:00", title: "Joga regeneracyjna", minutes: 30, done: false },
 ];
 export const recoveryTips = [
   "Wieczorem ogranicz ekran na 30 minut przed snem.",
@@ -242,7 +250,7 @@ export function makeInitialCore(today: Date, blocks?: import("./types").Calendar
       id: h.id, title: h.title, hint: h.hint, group: h.group, repeat: "daily" as const, start: todayISO,
       doneDates: h.done ? [todayISO] : [],
     })),
-    dayNote: initialNote,
+    dayNotes: { [todayISO]: initialNote },
     noteColumns: initialNoteColumns,
     dayOrder: {},
     categories: DEFAULT_CATEGORIES,

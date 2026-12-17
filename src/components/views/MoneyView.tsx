@@ -1,7 +1,9 @@
 "use client";
 
+import { createId } from "@/lib/id";
 import { usePlanner } from "@/lib/planner-store";
 import { makeInitialMoney } from "@/lib/mock-data";
+import { getLists } from "@/lib/money-categories";
 import { formatPLN, parseAmount, toISODate } from "@/lib/money";
 import type { MoneyState, Transaction } from "@/lib/types";
 import BudgetPanel from "../money/BudgetPanel";
@@ -15,6 +17,7 @@ export default function MoneyView({ now }: { now: Date | null }) {
   const today = now ?? new Date();
   const monthKey = toISODate(today).slice(0, 7);
 
+  const lists = getLists(state);
   const month = state.transactions.filter((t) => t.date.startsWith(monthKey));
   const income = month.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0);
   const expenses = month.filter((t) => t.type === "expense").reduce((s, t) => s + t.amount, 0);
@@ -22,7 +25,7 @@ export default function MoneyView({ now }: { now: Date | null }) {
   const usage = state.budget > 0 ? expenses / state.budget : 0;
   const monthName = new Intl.DateTimeFormat("pl-PL", { month: "long", year: "numeric" }).format(today);
 
-  const addTx = (t: Omit<Transaction, "id">) => patch({ transactions: [{ ...t, id: crypto.randomUUID() }, ...state.transactions] });
+  const addTx = (t: Omit<Transaction, "id">) => patch({ transactions: [{ ...t, id: createId() }, ...state.transactions] });
   const reset = () => {
     if (window.confirm("Przywrócić dane przykładowe? Twoje zmiany w tej sekcji zostaną utracone.")) replaceAll(core, makeInitialMoney(new Date()));
   };
@@ -30,7 +33,7 @@ export default function MoneyView({ now }: { now: Date | null }) {
   return (
     <>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <ViewHeader title="Zakupy i wydatki" subtitle={`Budżet i lista zakupów · ${monthName}`} />
+        <ViewHeader id="money" title="Zakupy i wydatki" subtitle={`Budżet i lista zakupów · ${monthName}`} />
         <button onClick={reset} className="mb-6 rounded-xl border border-ink/10 bg-white px-3 py-2 text-sm text-ink-soft transition hover:bg-sage-50">
           Przywróć dane przykładowe
         </button>
@@ -83,7 +86,7 @@ export default function MoneyView({ now }: { now: Date | null }) {
       <div className="grid gap-5 lg:grid-cols-2">
         <BudgetPanel
           transactions={state.transactions}
-          custom={state.customCategories}
+          lists={lists}
           monthKey={monthKey}
           onAdd={addTx}
           onDelete={(id) => {
@@ -102,21 +105,23 @@ export default function MoneyView({ now }: { now: Date | null }) {
           colors={state.categoryColors ?? {}}
           onSetColor={(name, color) => patch({ categoryColors: { ...state.categoryColors, [name]: color } })}
           onAddCategory={(type, name, color) =>
-            patch({
-              customCategories: { ...state.customCategories, [type]: [...state.customCategories[type], name] },
-              categoryColors: { ...state.categoryColors, [name]: color },
+            setMoney((s) => {
+              const l = getLists(s);
+              return { ...s, lists: { ...l, [type]: [...l[type], name] }, categoryColors: { ...s.categoryColors, [name]: color } };
             })
           }
         />
         <ShoppingPanel
           items={state.shopping}
+          categories={lists.shopping}
+          colors={state.categoryColors ?? {}}
           onChange={(shopping) => patch({ shopping })}
           onFinish={(amount) =>
             setMoney((s) => ({
                 ...s,
                 shopping: s.shopping.filter((i) => !i.done),
                 transactions: [
-                  { id: crypto.randomUUID(), type: "expense", title: "Zakupy (z listy)", amount, date: toISODate(new Date()), category: "Zakupy spożywcze" },
+                  { id: createId(), type: "expense", title: "Zakupy (z listy)", amount, date: toISODate(new Date()), category: getLists(s).expense.includes("Zakupy spożywcze") ? "Zakupy spożywcze" : getLists(s).expense[0] },
                   ...s.transactions,
                 ],
               }))

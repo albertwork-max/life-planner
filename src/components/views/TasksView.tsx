@@ -1,5 +1,6 @@
 "use client";
 
+import { createId } from "@/lib/id";
 import { useState } from "react";
 import { REMINDER_WHEN } from "@/lib/mock-data";
 import { usePlanner } from "@/lib/planner-store";
@@ -28,7 +29,7 @@ export default function TasksView({
   function add(e: React.FormEvent) {
     e.preventDefault();
     if (!text.trim()) return;
-    saveReminders((p) => [{ id: crypto.randomUUID(), text: text.trim(), when, done: false }, ...p]);
+    saveReminders((p) => [{ id: createId(), text: text.trim(), when, done: false }, ...p]);
     setText("");
   }
   const field =
@@ -36,7 +37,7 @@ export default function TasksView({
 
   return (
     <>
-      <ViewHeader title="Zadania i przypomnienia" subtitle="Co na dziś i o czym nie chcę zapomnieć." />
+      <ViewHeader id="tasks" title="Zadania i przypomnienia" subtitle="Co na dziś i o czym nie chcę zapomnieć." />
       <div className="grid gap-5 lg:grid-cols-2">
         <TaskList tasks={visible} onToggle={onToggleTask} onAdd={onAddTask} />
         <Card title="Przypomnienia" aside={<span className="text-sm text-ink-mute">{reminders.filter((r) => r.done).length}/{reminders.length}</span>}>

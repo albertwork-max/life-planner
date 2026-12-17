@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/mock-data";
+import { effectiveCategory, isOrphan } from "@/lib/money-categories";
 import { CATEGORY_PALETTE, categoryColor, formatPLN, parseAmount, toISODate } from "@/lib/money";
-import type { Transaction } from "@/lib/types";
+import type { MoneyLists, Transaction } from "@/lib/types";
 import Card from "../Card";
 
 const field =
@@ -13,7 +13,7 @@ type Filter = "all" | "expense" | "income";
 
 export default function BudgetPanel({
   transactions,
-  custom,
+  lists,
   monthKey,
   onAdd,
   onDelete,
@@ -22,7 +22,7 @@ export default function BudgetPanel({
   onSetColor,
 }: {
   transactions: Transaction[];
-  custom: { expense: string[]; income: string[] };
+  lists: MoneyLists;
   monthKey: string;
   onAdd: (t: Omit<Transaction, "id">) => void;
   onDelete: (id: string) => void;
@@ -34,19 +34,21 @@ export default function BudgetPanel({
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(() => toISODate(new Date()));
-  const [category, setCategory] = useState<string>(EXPENSE_CATEGORIES[0]);
+  const [category, setCategory] = useState<string>(lists.expense[0]);
   const [newCat, setNewCat] = useState("");
   const [newColor, setNewColor] = useState(CATEGORY_PALETTE[1]);
   const [filter, setFilter] = useState<Filter>("all");
   const [error, setError] = useState("");
 
-  const cats = type === "expense" ? [...EXPENSE_CATEGORIES, ...custom.expense] : [...INCOME_CATEGORIES, ...custom.income];
+  const cats = type === "expense" ? lists.expense : lists.income;
+  // Kategoria mogła zostać zmieniona/usunięta w Ustawieniach – wtedy wybieramy pierwszą dostępną.
+  const selected = category === NEW || cats.includes(category) ? category : cats[0];
   const value = parseAmount(amount);
-  const creating = category === NEW;
+  const creating = selected === NEW;
 
   function switchType(t: "expense" | "income") {
     setType(t);
-    setCategory(t === "expense" ? EXPENSE_CATEGORIES[0] : INCOME_CATEGORIES[0]);
+    setCategory((t === "expense" ? lists.expense : lists.income)[0]);
   }
   function saveCategory() {
     const n = newCat.trim();
@@ -63,14 +65,18 @@ export default function BudgetPanel({
     if (!(value > 0)) return setError("Podaj kwotę większą od zera, np. 49,90.");
     if (!date) return setError("Wybierz datę.");
     setError("");
-    onAdd({ type, title: title.trim(), amount: value, date, category });
+    onAdd({ type, title: title.trim(), amount: value, date, category: selected });
     setTitle("");
     setAmount("");
   }
 
   const month = transactions.filter((t) => t.date.startsWith(monthKey));
   const byCat = Object.entries(
-    month.filter((t) => t.type === "expense").reduce<Record<string, number>>((m, t) => ((m[t.category] = (m[t.category] ?? 0) + t.amount), m), {}),
+    month.filter((t) => t.type === "expense").reduce<Record<string, number>>((m, t) => {
+      const c = effectiveCategory(lists.expense, t.category); // usunięte kategorie → „Inne”, suma bez zmian
+      m[c] = (m[c] ?? 0) + t.amount;
+      return m;
+    }, {}),
   ).sort((a, b) => b[1] - a[1]);
   const expTotal = byCat.reduce((s, [, v]) => s + v, 0);
 
@@ -105,7 +111,7 @@ export default function BudgetPanel({
           />
           <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="Kwota (zł)" aria-label="Kwota" className={field} />
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Data" className={field} />
-          <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Kategoria" className={`${field} col-span-2`}>
+          <select value={selected} onChange={(e) => setCategory(e.target.value)} aria-label="Kategoria" className={`${field} col-span-2`}>
             {cats.map((c) => (
               <option key={c}>{c}</option>
             ))}
@@ -213,8 +219,8 @@ export default function BudgetPanel({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px]">{t.title}</span>
                   <span className="flex items-center gap-1.5 text-xs text-ink-mute">
-                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: categoryColor(t.category, colors) }} />
-                    {t.category}
+                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: categoryColor(effectiveCategory(lists[t.type], t.category), colors) }} />
+                    {isOrphan(lists[t.type], t.category) ? `${effectiveCategory(lists[t.type], t.category)} (dawniej: ${t.category})` : t.category}
                   </span>
                 </span>
                 <span className={`shrink-0 text-sm font-medium tabular-nums ${t.type === "income" ? "text-sage-600" : "text-red-600"}`}>

@@ -1,8 +1,10 @@
 "use client";
 
+import { createId } from "@/lib/id";
 import { useState } from "react";
-import { QUICK_ITEMS, SHOPPING_CATEGORIES } from "@/lib/mock-data";
-import { parseAmount } from "@/lib/money";
+import { QUICK_ITEMS } from "@/lib/mock-data";
+import { effectiveCategory, isOrphan } from "@/lib/money-categories";
+import { categoryColor, parseAmount } from "@/lib/money";
 import type { ShoppingItem } from "@/lib/types";
 import Card from "../Card";
 import Check from "../Check";
@@ -12,27 +14,33 @@ const field =
 
 export default function ShoppingPanel({
   items,
+  categories,
+  colors,
   onChange,
   onFinish,
 }: {
   items: ShoppingItem[];
+  categories: string[];
+  colors: Record<string, string>;
   onChange: (items: ShoppingItem[]) => void;
   onFinish: (amount: number) => void;
 }) {
   const [name, setName] = useState("");
-  const [category, setCategory] = useState<string>(SHOPPING_CATEGORIES[0]);
+  const [category, setCategory] = useState<string>(categories[0]);
+  // Kategoria mogła zostać zmieniona/usunięta w Ustawieniach – wtedy wybieramy pierwszą dostępną.
+  const selected = categories.includes(category) ? category : categories[0];
   const [finishing, setFinishing] = useState(false);
   const [receipt, setReceipt] = useState("");
 
   const bought = items.filter((i) => i.done);
 
-  function addItem(n: string, cat: string = category) {
-    onChange([...items, { id: crypto.randomUUID(), name: n, category: cat, done: false }]);
+  function addItem(n: string, cat: string = selected) {
+    onChange([...items, { id: createId(), name: n, category: cat, done: false }]);
   }
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
-    addItem(name.trim(), category);
+    addItem(name.trim(), selected);
     setName("");
   }
   const toggle = (id: string) => onChange(items.map((i) => (i.id === id ? { ...i, done: !i.done } : i)));
@@ -51,7 +59,8 @@ export default function ShoppingPanel({
     setReceipt("");
   }
 
-  const cats = [...SHOPPING_CATEGORIES, ...Array.from(new Set(items.map((i) => i.category))).filter((c) => !(SHOPPING_CATEGORIES as readonly string[]).includes(c))];
+  const cats = categories; // produkty z usuniętych kategorii są grupowane w „Inne”
+  const groupOf = (i: ShoppingItem) => effectiveCategory(categories, i.category);
 
   return (
     <Card
@@ -67,7 +76,7 @@ export default function ShoppingPanel({
           <button
             key={q}
             type="button"
-            onClick={() => addItem(q, "Spożywcze")}
+            onClick={() => addItem(q, categories.includes("Spożywcze") ? "Spożywcze" : categories[0])}
             className="rounded-full border border-sage-200 bg-sage-50 px-3 py-1 text-sm text-sage-600 transition hover:bg-sage-100"
           >
             + {q}
@@ -77,8 +86,8 @@ export default function ShoppingPanel({
 
       <form onSubmit={submit} className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_auto_auto]">
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nazwa produktu…" aria-label="Nazwa produktu" className={`${field} col-span-2 sm:col-span-1`} />
-        <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Kategoria produktu" className={field}>
-          {SHOPPING_CATEGORIES.map((c) => (
+        <select value={selected} onChange={(e) => setCategory(e.target.value)} aria-label="Kategoria produktu" className={field}>
+          {categories.map((c) => (
             <option key={c}>{c}</option>
           ))}
         </select>
@@ -92,18 +101,24 @@ export default function ShoppingPanel({
       ) : (
         <div className="mt-5 space-y-4">
           {cats
-            .filter((c) => items.some((i) => i.category === c))
+            .filter((c) => items.some((i) => groupOf(i) === c))
             .map((c) => (
               <div key={c}>
-                <p className="mb-1 text-xs font-medium uppercase tracking-wider text-sage-500">{c}</p>
+                <p className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-sage-500">
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: categoryColor(c, colors) }} />
+                  {c}
+                </p>
                 <ul className="-mx-2">
                   {items
-                    .filter((i) => i.category === c)
+                    .filter((i) => groupOf(i) === c)
                     .map((i) => (
                       <li key={i.id} className="flex items-center rounded-xl transition hover:bg-sage-50">
                         <button onClick={() => toggle(i.id)} aria-pressed={i.done} className="flex flex-1 items-center gap-3 px-2 py-2 text-left">
                           <Check checked={i.done} />
-                          <span className={`flex-1 text-[15px] ${i.done ? "text-ink-mute line-through" : ""}`}>{i.name}</span>
+                          <span className={`flex-1 text-[15px] ${i.done ? "text-ink-mute line-through" : ""}`}>
+                            {i.name}
+                            {isOrphan(categories, i.category) && <span className="ml-2 text-xs text-ink-mute">(dawniej: {i.category})</span>}
+                          </span>
                         </button>
                         <button onClick={() => remove(i.id)} aria-label={`Usuń: ${i.name}`} className="px-3 py-2 text-ink-mute transition hover:text-clay-500">
                           ✕

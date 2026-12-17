@@ -1,6 +1,8 @@
 "use client";
 
+import { createId } from "@/lib/id";
 import { useState } from "react";
+import { Pencil, X } from "lucide-react";
 import { usePlanner } from "@/lib/planner-store";
 import Card from "../Card";
 import Modal from "../Modal";
@@ -76,7 +78,7 @@ export default function NotesView() {
     e.preventDefault();
     const text = (drafts[id] ?? "").trim();
     if (!text) return;
-    setCols((p) => p.map((c) => (c.id === id ? { ...c, notes: [{ id: crypto.randomUUID(), text }, ...c.notes] } : c)));
+    setCols((p) => p.map((c) => (c.id === id ? { ...c, notes: [{ id: createId(), text }, ...c.notes] } : c)));
     setDrafts((d) => ({ ...d, [id]: "" }));
   }
 
@@ -100,7 +102,7 @@ export default function NotesView() {
 
   return (
     <>
-      <ViewHeader title="Notatnik" subtitle="Pomysły, uwagi i sprawy bieżące w jednym miejscu." />
+      <ViewHeader id="notes" title="Notatnik" subtitle="Pomysły, uwagi i sprawy bieżące w jednym miejscu." />
       {cols.length === 0 && <p className="rounded-2xl border border-ink/5 bg-white/70 px-5 py-8 text-center text-ink-soft shadow-card">Wszystkie kategorie notatek są ukryte. Pokażesz je w Ustawieniach.</p>}
       <div className="grid gap-5 md:grid-cols-3">
         {cols.map((c) => (
@@ -134,11 +136,21 @@ export default function NotesView() {
                   >
                     {n.text}
                   </div>
-                  <button onClick={() => setEditing({ noteId: n.id, groupId: c.id })} className="shrink-0 text-xs text-sage-600 transition hover:underline">
-                    Edytuj
+                  <button
+                    onClick={() => setEditing({ noteId: n.id, groupId: c.id })}
+                    title="Edytuj notatkę"
+                    aria-label={`Edytuj notatkę: ${n.text.slice(0, 40)}`}
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-mute transition hover:bg-sage-100 hover:text-sage-600"
+                  >
+                    <Pencil size={15} />
                   </button>
-                  <button onClick={() => remove(c.id, n.id)} aria-label={`Usuń notatkę: ${n.text.slice(0, 40)}`} className="-mr-1 shrink-0 px-1 text-ink-mute transition hover:text-clay-500">
-                    ✕
+                  <button
+                    onClick={() => remove(c.id, n.id)}
+                    title="Usuń notatkę"
+                    aria-label={`Usuń notatkę: ${n.text.slice(0, 40)}`}
+                    className="-mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-mute transition hover:bg-clay-100 hover:text-clay-500"
+                  >
+                    <X size={15} />
                   </button>
                 </li>
               ))}

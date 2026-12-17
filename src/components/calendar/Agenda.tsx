@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { CalItem } from "@/lib/calendar";
+import { fromMin, toMin, type CalItem } from "@/lib/calendar";
+import { durationLabel } from "@/lib/events";
 import { tint } from "@/lib/categories";
 import { usePlanner } from "@/lib/planner-store";
 import Check from "../Check";
@@ -51,7 +52,7 @@ export default function Agenda({
   }
 
   return (
-    <ul className="space-y-3" onDrop={drop} onDragOver={(e) => dragId && e.preventDefault()}>
+    <ul className="space-y-2.5" onDrop={drop} onDragOver={(e) => dragId && e.preventDefault()}>
       {items.map((e, i) => (
         <li
           key={e.id}
@@ -72,10 +73,13 @@ export default function Agenda({
             dragId && over === i ? "shadow-[0_-4px_0_0_#86a275]" : dragId && over === items.length && i === items.length - 1 ? "shadow-[0_4px_0_0_#86a275]" : ""
           }`}
         >
-          <span className="w-12 shrink-0 pt-3.5 text-sm tabular-nums text-ink-mute">{e.time}</span>
+          <span className="w-14 shrink-0 pt-3 text-right tabular-nums leading-tight">
+            <span className="block text-sm font-medium text-ink">{e.time}</span>
+            <span className="block text-xs text-ink-mute">{fromMin(Math.min(toMin(e.time) + e.duration, 24 * 60 - 1))}</span>
+          </span>
           <div
             style={e.done ? undefined : { borderLeftColor: category(e.tag).color, backgroundColor: tint(category(e.tag).color, 0.14) }}
-            className={`flex min-w-0 flex-1 items-center gap-3 rounded-xl border-l-4 px-3 py-3 transition sm:px-4 ${
+            className={`flex min-w-0 flex-1 items-center gap-3 rounded-2xl border-l-[5px] px-3 py-3 transition sm:px-4 ${
               e.done ? "border-ink/20 bg-cream-100 text-ink-soft" : "hover:brightness-95"
             } ${reorderable ? "cursor-grab active:cursor-grabbing" : ""}`}
           >
@@ -100,11 +104,14 @@ export default function Agenda({
               }}
               className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
             >
-              <span className={`min-w-0 flex-1 text-[15px] leading-snug ${e.done ? "line-through" : ""}`}>
-                {e.title}
-                {e.repeat !== "none" && <span className="ml-1.5 text-ink-mute" title="Wydarzenie cykliczne">↻</span>}
+              <span className="min-w-0 flex-1">
+                <span className={`block text-[15px] leading-snug ${e.done ? "line-through" : ""}`}>
+                  {e.title}
+                  {e.repeat !== "none" && <span className="ml-1.5 text-ink-mute" title="Wydarzenie cykliczne">↻</span>}
+                </span>
+                <span className="block text-xs text-ink-mute">{durationLabel(e.duration)}</span>
               </span>
-              <span className="shrink-0">
+              <span className="shrink-0 self-center">
                 <Tag tag={e.tag} />
               </span>
             </div>

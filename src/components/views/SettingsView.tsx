@@ -7,6 +7,9 @@ import Card from "../Card";
 import BackupSection from "../settings/BackupSection";
 import CategoriesSection from "../settings/CategoriesSection";
 import NoteGroupsSection from "../settings/NoteGroupsSection";
+import MoneyCategoriesSection from "../settings/MoneyCategoriesSection";
+import { QuoteSection, SubtitlesSection } from "../settings/TextsSection";
+import TileTitlesSection from "../settings/TileTitlesSection";
 import SectionOrderSection from "../settings/SectionOrderSection";
 import ViewHeader from "../ViewHeader";
 
@@ -17,11 +20,12 @@ export default function SettingsView() {
   const p = usePlanner();
   return (
     <>
-      <ViewHeader title="Ustawienia" subtitle="Kategorie wydarzeń, preferencje planera oraz kopia zapasowa danych." />
+      <ViewHeader id="settings" title="Ustawienia" subtitle="Kategorie wydarzeń, preferencje planera oraz kopia zapasowa danych." />
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-5">
           <CategoriesSection />
           <NoteGroupsSection />
+          <MoneyCategoriesSection />
         </div>
         <div className="space-y-5">
           <Card title="Preferencje planera">
@@ -80,6 +84,9 @@ export default function SettingsView() {
               </label>
             </div>
           </Card>
+          <TileTitlesSection />
+          <QuoteSection />
+          <SubtitlesSection />
           <SectionOrderSection />
           <BackupSection />
         </div>

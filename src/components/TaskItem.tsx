@@ -6,10 +6,12 @@ export default function TaskItem({
   task,
   onToggle,
   onOpen,
+  actions,
 }: {
   task: Task;
   onToggle: (id: string) => void;
   onOpen: (id: string) => void;
+  actions?: React.ReactNode;
 }) {
   return (
     <li className="flex items-center gap-3 rounded-xl px-2 py-3 transition hover:bg-sage-50 sm:gap-4">
@@ -38,6 +40,7 @@ export default function TaskItem({
         <span className={`flex-1 text-[15px] leading-snug ${task.done ? "text-ink-mute line-through" : "text-ink"}`}>{task.title}</span>
         <Tag tag={task.tag} />
       </div>
+      {actions}
     </li>
   );
 }

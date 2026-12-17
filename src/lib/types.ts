@@ -12,6 +12,11 @@ export type Theme = "light" | "dark" | "system";
 export interface Prefs {
   defaultDuration: number; // minuty
   theme: Theme;
+  tileTitles: [string, string, string]; // tytuły kafelków ekranu Dziś
+  focusMinutes: number; // timer: czas pracy
+  breakMinutes: number; // timer: czas przerwy
+  quote: string; // cytat na karcie powitania
+  subtitles: Record<string, string>; // własne podtytuły zakładek (id sekcji → tekst)
 }
 
 /** Dane aktywności (testowe – przygotowane pod przyszłą integrację z Garmin). */
@@ -57,6 +62,7 @@ export interface CalendarEvent {
 export interface Workout {
   id: string;
   day: string;
+  time?: string; // "HH:MM"
   title: string;
   minutes: number;
   done: boolean;
@@ -78,12 +84,20 @@ export interface Transaction {
   category: string;
 }
 
+/** Pełne, edytowalne listy kategorii (zastępują stałe domyślne + customCategories). */
+export interface MoneyLists {
+  expense: string[];
+  income: string[];
+  shopping: string[];
+}
+
 export interface MoneyState {
   budget: number;
   shopping: ShoppingItem[];
   transactions: Transaction[];
   customCategories: { expense: string[]; income: string[] };
   categoryColors?: Record<string, string>;
+  lists?: MoneyLists;
 }
 
 export interface NoteColumn {
@@ -132,7 +146,7 @@ export interface HabitDef {
 export interface CoreState {
   events: PlannerEvent[];
   habits: HabitDef[];
-  dayNote: string;
+  dayNotes: Record<string, string>; // notatka dnia: data (YYYY-MM-DD) → tekst
   noteColumns: NoteColumn[];
   dayOrder: Record<string, string[]>;
   categories: Category[];

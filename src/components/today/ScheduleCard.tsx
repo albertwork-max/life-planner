@@ -4,9 +4,9 @@ import { fmtHours, fromMin, plannedMinutes, toMin } from "@/lib/calendar";
 import { usePlanner } from "@/lib/planner-store";
 import Card from "../Card";
 
-export default function ScheduleCard() {
+export default function ScheduleCard({ date }: { date: string }) {
   const p = usePlanner();
-  const items = p.itemsOn(p.todayISO);
+  const items = p.itemsOn(date);
   const nowMin = p.now.getHours() * 60 + p.now.getMinutes();
   return (
     <Card
@@ -15,13 +15,13 @@ export default function ScheduleCard() {
       className="rounded-3xl"
     >
       {items.length === 0 ? (
-        <p className="py-6 text-center text-sm text-ink-mute">Nic w kalendarzu na dziś.</p>
+        <p className="py-6 text-center text-sm text-ink-mute">Nic w kalendarzu na ten dzień.</p>
       ) : (
         <ol className="-mx-2 space-y-1">
           {items.map((i) => {
             const start = toMin(i.time);
             const end = start + i.duration;
-            const current = !i.done && nowMin >= start && nowMin < end;
+            const current = date === p.todayISO && !i.done && nowMin >= start && nowMin < end;
             const cat = p.category(i.tag);
             return (
               <li key={i.id}>

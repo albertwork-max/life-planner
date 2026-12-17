@@ -42,7 +42,7 @@ export default function CalendarView() {
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-x-4">
-        <ViewHeader title="Kalendarz" subtitle="Konsultacje, jadłospisy i własne wydarzenia w jednym miejscu." />
+        <ViewHeader id="calendar" title="Kalendarz" subtitle="Konsultacje, jadłospisy i własne wydarzenia w jednym miejscu." />
         <button
           onClick={() => p.openAddEvent(iso(cursor))}
           className="mb-6 rounded-xl bg-sage-500 px-4 py-2.5 text-sm font-medium text-white shadow-card transition hover:bg-sage-600"

@@ -1,12 +1,13 @@
 "use client";
 
+import { createId } from "@/lib/id";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { isBlocks, isCore, isMoney, normalizeCore } from "./backup";
 import { findCategory } from "./categories";
 import { iso, pl, type CalItem } from "./calendar";
 import { diffDays, habitOccursOn, HABIT_REPEAT_LABEL, itemsFor, moveLabel, occDone, shiftISO } from "./events";
 import { makeInitialCore, makeInitialMoney } from "./mock-data";
-import type { Activity, Category, CoreState, Habit, HabitRepeat, MoneyState, NoteColumn, PlannerEvent, Prefs, Reminder, Repeat, TaskTag } from "./types";
+import type { Activity, Category, CoreState, Habit, HabitDef, HabitRepeat, MoneyState, NoteColumn, PlannerEvent, Prefs, Reminder, Repeat, TaskTag } from "./types";
 
 const CORE_KEY = "planner-core-v1";
 const MONEY_KEY = "planner-money-v1";
@@ -43,7 +44,9 @@ interface PlannerCtx {
   removeEvent: (id: string) => void;
   reorderDay: (day: string, ids: string[]) => void;
   toggleHabit: (id: string, day: string) => void;
-  addHabit: (h: { title: string; group: Habit["group"]; repeat: HabitRepeat }) => void;
+  addHabit: (h: { title: string; group: Habit["group"]; repeat: HabitRepeat; hint?: string; start?: string }) => void;
+  updateHabit: (id: string, patch: Partial<Pick<HabitDef, "title" | "group" | "hint">>) => void;
+  removeHabit: (id: string) => void;
   category: (id: string) => Category;
   addCategory: (name: string, color: string) => string;
   updateCategory: (id: string, patch: Partial<Pick<Category, "name" | "color">>) => void;
@@ -52,7 +55,7 @@ interface PlannerCtx {
   setNavOrder: (ids: string[]) => void;
   setReminders: (fn: (r: Reminder[]) => Reminder[]) => void;
   setActivity: (patch: Partial<Activity>) => void;
-  setDayNote: (v: string) => void;
+  setDayNote: (day: string, v: string) => void;
   setNoteColumns: (fn: (c: NoteColumn[]) => NoteColumn[]) => void;
   setMoney: (fn: (m: MoneyState) => MoneyState) => void;
   moveUnfinishedToTomorrow: () => number;
@@ -178,7 +181,7 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       }),
 
     addEvent: (i) => {
-      const id = crypto.randomUUID();
+      const id = createId();
       const ev: PlannerEvent = {
         id, title: i.title, date: i.date, time: i.time, tag: i.tag, repeat: i.repeat,
         duration: i.duration ?? core.prefs.defaultDuration, done: false, doneDates: [], notes: i.notes ?? "",
@@ -240,14 +243,29 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
         ...c,
         habits: [
           ...c.habits,
-          { id: crypto.randomUUID(), title: h.title, hint: HABIT_REPEAT_LABEL[h.repeat], group: h.group, repeat: h.repeat, start: todayISO, doneDates: [] },
+          { id: createId(), title: h.title, hint: h.hint?.trim() || HABIT_REPEAT_LABEL[h.repeat], group: h.group, repeat: h.repeat, start: h.start ?? todayISO, doneDates: [] },
         ],
       })),
+
+    updateHabit: (id, patch) => patchCore((c) => ({ ...c, habits: c.habits.map((h) => (h.id === id ? { ...h, ...patch } : h)) })),
+    removeHabit: (id) => {
+      const idx = core.habits.findIndex((h) => h.id === id);
+      if (idx < 0) return;
+      const h = core.habits[idx];
+      patchCore((c) => ({ ...c, habits: c.habits.filter((x) => x.id !== id) }));
+      showToast("Usunięto nawyk", () =>
+        patchCore((c) => {
+          const habits = [...c.habits];
+          habits.splice(Math.min(idx, habits.length), 0, h);
+          return { ...c, habits };
+        }),
+      );
+    },
 
     category: (id) => findCategory(core.categories, id),
 
     addCategory: (name, color) => {
-      const id = crypto.randomUUID();
+      const id = createId();
       patchCore((c) => ({ ...c, categories: [...c.categories, { id, name, color }] }));
       return id;
     },
@@ -268,7 +286,13 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
 
     setReminders: (fn) => patchCore((c) => ({ ...c, reminders: fn(c.reminders) })),
     setActivity: (patch) => patchCore((c) => ({ ...c, activity: { ...c.activity, ...patch } })),
-    setDayNote: (v) => patchCore((c) => ({ ...c, dayNote: v })),
+    setDayNote: (day, v) =>
+      patchCore((c) => {
+        const dayNotes = { ...c.dayNotes };
+        if (v) dayNotes[day] = v;
+        else delete dayNotes[day];
+        return { ...c, dayNotes };
+      }),
     setNoteColumns: (fn) => patchCore((c) => ({ ...c, noteColumns: fn(c.noteColumns) })),
     setMoney: (fn) => setMoneyState((m) => (m ? fn(m) : m)),
 

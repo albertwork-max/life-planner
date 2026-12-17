@@ -6,6 +6,7 @@ import { PlannerProvider, usePlanner } from "@/lib/planner-store";
 import { orderSections, SECTIONS, SETTINGS_SECTION, type SectionDef, type SectionId } from "@/lib/sections";
 import AddEventModal from "./AddEventModal";
 import EventDetailModal from "./EventDetailModal";
+import LiveClock from "./LiveClock";
 import QuickAdd from "./QuickAdd";
 import Toast from "./Toast";
 import TopBar from "./TopBar";
@@ -32,7 +33,7 @@ function Shell() {
 
   const screens: Record<ViewId, React.ReactNode> = {
     today: (
-      <TodayView onOpenDay={(d) => { p.requestFocus(d, "day"); setView("calendar"); window.scrollTo({ top: 0 }); }} />
+      <TodayView />
     ),
     tasks: (
       <TasksView
@@ -79,6 +80,7 @@ function Shell() {
           <span className="w-5 text-center">⚙</span>
           Ustawienia
         </button>
+        <LiveClock variant="sidebar" />
         <p className="px-3 text-xs text-ink-mute">Dane testowe · prototyp</p>
       </aside>
 

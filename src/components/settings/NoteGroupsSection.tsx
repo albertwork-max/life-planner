@@ -1,5 +1,6 @@
 "use client";
 
+import { createId } from "@/lib/id";
 import { useState } from "react";
 import { usePlanner } from "@/lib/planner-store";
 import type { NoteColumn } from "@/lib/types";
@@ -112,7 +113,7 @@ export default function NoteGroupsSection() {
     const n = name.trim();
     if (!n) return setError("Wpisz nazwę kategorii.");
     if (p.core.noteColumns.some((c) => c.title.toLowerCase() === n.toLowerCase())) return setError("Kategoria notatek o takiej nazwie już istnieje.");
-    p.setNoteColumns((all) => [...all, { id: crypto.randomUUID(), title: n, notes: [] }]);
+    p.setNoteColumns((all) => [...all, { id: createId(), title: n, notes: [] }]);
     setName("");
     setError("");
   }

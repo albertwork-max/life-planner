@@ -25,6 +25,7 @@ function isNoteColumn(c: unknown): boolean {
   return isObj(c) && isStr(c.id) && isStr(c.title) && (c.hidden === undefined || typeof c.hidden === "boolean") && Array.isArray(c.notes) && c.notes.every((n) => isObj(n) && isStr(n.id) && isStr(n.text));
 }
 
+const posNum = (v: unknown, d: number) => (typeof v === "number" && v >= 1 && v <= 600 ? Math.round(v) : d);
 function isReminder(r: unknown): boolean {
   return isObj(r) && isStr(r.id) && isStr(r.text) && isStr(r.when) && typeof r.done === "boolean";
 }
@@ -37,7 +38,9 @@ function isCategory(c: unknown): boolean {
 }
 
 /** Stan główny z kopii/localStorage – kategorie i preferencje mogą jeszcze nie istnieć (starsze zapisy). */
-export type RawCore = Omit<CoreState, "categories" | "prefs" | "navOrder" | "reminders" | "activity"> & {
+export type RawCore = Omit<CoreState, "categories" | "prefs" | "navOrder" | "reminders" | "activity" | "dayNotes"> & {
+  dayNote?: string; // starszy format: jedna notatka
+  dayNotes?: Record<string, string>;
   categories?: CoreState["categories"];
   prefs?: Partial<CoreState["prefs"]>;
   navOrder?: string[];
@@ -45,13 +48,27 @@ export type RawCore = Omit<CoreState, "categories" | "prefs" | "navOrder" | "rem
   activity?: Partial<CoreState["activity"]>;
 };
 
-export function normalizeCore(c: RawCore): CoreState {
+export function normalizeCore(raw: RawCore): CoreState {
+  const { dayNote, ...c } = raw;
+  const localToday = new Date();
+  const todayKey = `${localToday.getFullYear()}-${String(localToday.getMonth() + 1).padStart(2, "0")}-${String(localToday.getDate()).padStart(2, "0")}`;
   return {
     ...c,
+    // Migracja: dotychczasowa pojedyncza notatka trafia do bieżącego dnia.
+    dayNotes: c.dayNotes ?? (dayNote ? { [todayKey]: dayNote } : {}),
     categories: c.categories && c.categories.length > 0 ? c.categories : DEFAULT_CATEGORIES,
     prefs: {
       defaultDuration: c.prefs?.defaultDuration ?? DEFAULT_PREFS.defaultDuration,
       theme: c.prefs?.theme ?? DEFAULT_PREFS.theme,
+      tileTitles:
+        Array.isArray(c.prefs?.tileTitles) && c.prefs.tileTitles.length === 3 && c.prefs.tileTitles.every((s) => isStr(s) && s.trim())
+          ? (c.prefs.tileTitles as [string, string, string])
+          : DEFAULT_PREFS.tileTitles,
+      focusMinutes: posNum(c.prefs?.focusMinutes, DEFAULT_PREFS.focusMinutes),
+      breakMinutes: posNum(c.prefs?.breakMinutes, DEFAULT_PREFS.breakMinutes),
+      quote: isStr(c.prefs?.quote) && c.prefs.quote.trim() ? c.prefs.quote : DEFAULT_PREFS.quote,
+      subtitles:
+        isObj(c.prefs?.subtitles) && Object.values(c.prefs.subtitles).every(isStr) ? (c.prefs.subtitles as Record<string, string>) : {},
     },
     navOrder: orderSections(c.navOrder).map((s) => s.id),
     reminders: c.reminders ?? initialReminders,
@@ -68,7 +85,9 @@ export function isCore(x: unknown): x is RawCore {
     (x.reminders === undefined || (Array.isArray(x.reminders) && x.reminders.every(isReminder))) &&
     (x.activity === undefined || (isObj(x.activity) && (x.activity.workouts === undefined || (Array.isArray(x.activity.workouts) && x.activity.workouts.every(isWorkout))) && ["steps", "stepsGoal", "kcal", "kcalGoal"].every((k) => (x.activity as Record<string, unknown>)[k] === undefined || typeof (x.activity as Record<string, unknown>)[k] === "number"))) &&
     isObj(x) && Array.isArray(x.events) && x.events.every(isEvent) && Array.isArray(x.habits) && x.habits.every(isHabit) &&
-    isStr(x.dayNote) && Array.isArray(x.noteColumns) && x.noteColumns.every(isNoteColumn) &&
+    (x.dayNote === undefined || isStr(x.dayNote)) &&
+    (x.dayNotes === undefined || (isObj(x.dayNotes) && Object.values(x.dayNotes).every(isStr))) &&
+    Array.isArray(x.noteColumns) && x.noteColumns.every(isNoteColumn) &&
     isObj(x.dayOrder) && Object.values(x.dayOrder).every(isStrArr)
   );
 }
@@ -78,6 +97,7 @@ export function isMoney(x: unknown): x is MoneyState {
   return (
     isObj(x) && Array.isArray(o.shopping) && Array.isArray(o.transactions) && typeof o.budget === "number" &&
     Array.isArray(o.customCategories?.expense) && Array.isArray(o.customCategories?.income) &&
+    (o.lists === undefined || (isObj(o.lists) && isStrArr(o.lists.expense) && isStrArr(o.lists.income) && isStrArr(o.lists.shopping))) &&
     o.transactions.every((t) => isObj(t) && isStr(t.id) && isStr(t.title) && typeof t.amount === "number" && isStr(t.date) && isStr(t.category) && (t.type === "expense" || t.type === "income")) &&
     o.shopping.every((i) => isObj(i) && isStr(i.id) && isStr(i.name) && isStr(i.category) && typeof i.done === "boolean")
   );

@@ -1,7 +1,8 @@
 "use client";
 
+import { createId } from "@/lib/id";
 import { useState } from "react";
-import { EXPENSE_CATEGORIES, SHOPPING_CATEGORIES } from "@/lib/mock-data";
+import { getLists } from "@/lib/money-categories";
 import { parseAmount, toISODate } from "@/lib/money";
 import { usePlanner } from "@/lib/planner-store";
 import Modal from "./Modal";
@@ -12,14 +13,14 @@ const field =
 function ProductForm({ onClose }: { onClose: () => void }) {
   const p = usePlanner();
   const [name, setName] = useState("");
-  const [category, setCategory] = useState<string>(SHOPPING_CATEGORIES[0]);
+  const [category, setCategory] = useState<string>(getLists(p.money).shopping[0]);
   return (
     <Modal title="Produkt na listę zakupów" onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           if (!name.trim()) return;
-          p.setMoney((m) => ({ ...m, shopping: [...m.shopping, { id: crypto.randomUUID(), name: name.trim(), category, done: false }] }));
+          p.setMoney((m) => ({ ...m, shopping: [...m.shopping, { id: createId(), name: name.trim(), category, done: false }] }));
           p.showToast(`Dodano do listy: ${name.trim()}`);
           onClose();
         }}
@@ -27,7 +28,7 @@ function ProductForm({ onClose }: { onClose: () => void }) {
       >
         <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Nazwa produktu…" aria-label="Nazwa produktu" className={field} />
         <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Kategoria produktu" className={field}>
-          {SHOPPING_CATEGORIES.map((c) => (
+          {getLists(p.money).shopping.map((c) => (
             <option key={c}>{c}</option>
           ))}
         </select>
@@ -41,7 +42,7 @@ function ProductForm({ onClose }: { onClose: () => void }) {
 
 function ExpenseForm({ onClose }: { onClose: () => void }) {
   const p = usePlanner();
-  const cats = [...EXPENSE_CATEGORIES, ...p.money.customCategories.expense];
+  const cats = getLists(p.money).expense;
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(p.todayISO || toISODate(new Date()));
@@ -55,7 +56,7 @@ function ExpenseForm({ onClose }: { onClose: () => void }) {
           const v = parseAmount(amount);
           if (!title.trim()) return setError("Wpisz tytuł.");
           if (!(v > 0)) return setError("Podaj kwotę większą od zera, np. 49,90.");
-          p.setMoney((m) => ({ ...m, transactions: [{ id: crypto.randomUUID(), type: "expense", title: title.trim(), amount: v, date, category }, ...m.transactions] }));
+          p.setMoney((m) => ({ ...m, transactions: [{ id: createId(), type: "expense", title: title.trim(), amount: v, date, category }, ...m.transactions] }));
           p.showToast("Dodano wydatek");
           onClose();
         }}

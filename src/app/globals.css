@@ -29,6 +29,9 @@
 }
 
 @layer utilities {
+  /* Ekran „Dziś”: ciemniejsze (jaśniejsze w trybie ciemnym) podpisy pomocnicze, liczniki i godziny – tylko w tym zakresie. */
+  .today-contrast { --c-ink-mute: 105 111 106; --c-ink-soft: 74 80 76; }
+  .dark .today-contrast { --c-ink-mute: 176 174 167; --c-ink-soft: 196 193 186; }
   .dark .bg-white { background-color: rgb(var(--c-surface)); }
   .dark .bg-white\/60 { background-color: rgb(var(--c-surface) / 0.6); }
   .dark .bg-white\/70 { background-color: rgb(var(--c-surface) / 0.7); }
