@@ -2,7 +2,7 @@
 
 **life-planner** to nowoczesny, codzienny planer, który łączy w jednym miejscu organizację dnia, nawyki, kalendarz, timer skupienia, aktywność fizyczną, notatnik oraz listę zakupów i wydatków. Interfejs jest w całości po polsku, utrzymany w ciepłej, spokojnej kolorystyce kremowo-szałwiowej, z pełną obsługą telefonu i komputera.
 
-> **Demo na żywo:** [wkrótce link do Vercel]
+> **Demo na żywo:** [life-planner-gold-three.vercel.app](https://life-planner-gold-three.vercel.app/)
 
 Projekt działa w całości po stronie przeglądarki: nie ma backendu, logowania ani zewnętrznych API. Dane (w tym przykładowe) są zapisywane w `localStorage`.
 
@@ -98,8 +98,6 @@ npm run start
 | Ekran „Dziś” | Kalendarz | Tryb ciemny |
 | :---: | :---: | :---: |
 | ![Ekran Dziś](public/screenshots/today.png) | ![Kalendarz](public/screenshots/calendar.png) | ![Tryb ciemny](public/screenshots/dark-mode.png) |
-
-> Zrzuty ekranu dodasz do `public/screenshots/` (`today.png`, `calendar.png`, `dark-mode.png`). Dopóki tych plików nie ma, obrazy się nie wyświetlą.
 
 ---
 
